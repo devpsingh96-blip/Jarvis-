@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#07111f">
+<title>JARVIS AI — Personal Voice Assistant</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#0d1b2d;--line:#1c3853;--cyan:#61e7ff;--muted:#9ab1c6;--text:#eaf7ff;--green:#7ef0b2;--red:#ff8d9b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#16395a 0,transparent 55%),var(--bg);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+main{max-width:850px;margin:auto;padding:22px 16px 40px}.top{text-align:center;padding:18px 0 12px}
+.logo{width:104px;height:104px;margin:0 auto 14px;border:2px solid var(--cyan);border-radius:50%;display:grid;place-items:center;box-shadow:0 0 28px #35c9ff55,inset 0 0 25px #35c9ff22;position:relative}
+.logo:before,.logo:after{content:"";position:absolute;border:1px solid #61e7ff66;border-radius:50%;inset:-10px}.logo:after{inset:-19px;border-style:dashed;animation:spin 18s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}.logo span{font-size:37px;color:var(--cyan);font-weight:700;letter-spacing:-3px}
+h1{font-size:27px;letter-spacing:4px;margin:4px 0}.sub{color:var(--muted);font-size:13px}
+.status{display:inline-flex;align-items:center;gap:8px;margin-top:13px;padding:7px 12px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#71869a}.dot.on{background:var(--green);box-shadow:0 0 12px var(--green)}
+.panel{background:linear-gradient(145deg,#10243a,#0a1727);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:16px;box-shadow:0 12px 35px #0003}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+button,input,select,textarea{font:inherit;border-radius:11px;border:1px solid var(--line);background:#081525;color:var(--text);padding:12px}
+button{cursor:pointer;font-weight:650;transition:.15s}button:active{transform:scale(.98)}button.primary{background:linear-gradient(110deg,#087eaa,#145c9a);border-color:#42c9ed;color:white}button:disabled{opacity:.45;cursor:not-allowed}
+label{display:block;color:var(--muted);font-size:13px;margin:10px 0 6px}
+#micBtn{font-size:17px;min-height:54px}#wakeBtn{min-height:54px}
+.small{font-size:12px;color:var(--muted);line-height:1.5}.warning{color:#ffd18a}.good{color:var(--green)}
+#conversation{min-height:150px;max-height:390px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.msg{padding:11px 13px;border-radius:13px;max-width:94%;white-space:pre-wrap;line-height:1.45}
+.user{align-self:flex-end;background:#12466a}.assistant{align-self:flex-start;background:#142a40;border:1px solid #23425d}
+.msg b{display:block;font-size:11px;letter-spacing:1px;color:var(--cyan);margin-bottom:4px}
+textarea{width:100%;resize:vertical;min-height:58px}input,select{width:100%}
+details summary{cursor:pointer;color:var(--cyan);font-weight:650}
+.footer{text-align:center;color:#7892a9;font-size:12px;margin-top:20px}
+@media(min-width:650px){main{padding-top:34px}.panel{padding:20px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="logo"><span>J</span></div>
+    <h1>J.A.R.V.I.S.</h1>
+    <div class="sub">PERSONAL VOICE ASSISTANT · ENGLISH / हिन्दी</div>
+    <div class="status"><span id="dot" class="dot"></span><span id="status">Not listening</span></div>
+  </header>
+
+  <section class="panel">
+    <div class="row">
+      <button id="wakeBtn" class="primary">Enable “Hey Jarvis”</button>
+      <button id="micBtn">🎙 Talk once</button>
+    </div>
+    <p class="small">Wake-word mode listens for “Hey Jarvis” / “हे जार्विस”. After it hears the wake phrase, ask your question. Keep this page open and the screen awake. Android/Chrome may stop background listening.</p>
+    <div class="row">
+      <button id="stopBtn">Stop listening</button>
+      <button id="clearBtn">Clear conversation</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div id="conversation" aria-live="polite">
+      <div class="msg assistant"><b>JARVIS</b>Systems ready. Tap “Enable Hey Jarvis” and allow microphone access, or use “Talk once”.</div>
+    </div>
+    <label for="speechLang">Voice recognition language</label>
+    <select id="speechLang">
+      <option value="en-IN">English (India)</option>
+      <option value="hi-IN">Hindi (India)</option>
+    </select>
+    <p class="small">Choose the language you will speak before enabling the microphone. The browser recogniser handles one language at a time; switch here when changing languages.</p>
+    <label for="typed">Type a message</label>
+    <textarea id="typed" placeholder="Ask me something… / मुझसे कुछ पूछिए…"></textarea>
+    <div class="row" style="margin-top:9px">
+      <button id="sendBtn" class="primary">Send</button>
+      <button id="speakToggle">🔊 Voice: ON</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <details>
+      <summary>Connect a generative AI brain (optional)</summary>
+      <p class="small">This prototype can run simple local commands without an AI key. For open-ended answers, connect a Gemini API key from Google AI Studio. The key is kept only in this page's memory and is not saved, but it is still visible to this browser session. Use it only for personal testing; never publish or share this page with a key entered.</p>
+      <label for="apiKey">Gemini API key</label>
+      <input id="apiKey" type="password" autocomplete="off" placeholder="Paste your API key here">
+      <label for="model">Model name</label>
+      <input id="model" value="gemini-3.8-flash" autocomplete="off">
+      <p class="small">Check Google AI Studio for current free-tier availability, quotas and model names. Free access is not guaranteed and limits can change.</p>
+      <button id="forgetKey">Clear key from this page</button>
+    </details>
+  </section>
+
+  <section class="panel">
+    <b>What this first version can do</b>
+    <p class="small">• Hear English and Hindi speech when browser speech recognition is supported.<br>
+    • Speak replies using your Android text-to-speech voices.<br>
+    • Answer simple local commands: time, date, open websites, help.<br>
+    • Send other questions to Gemini when you provide an API key.</p>
+    <p class="small warning">Privacy: microphone audio is processed by the browser's speech-recognition service and may be sent to its provider. Do not dictate passwords, private medical details or sensitive information.</p>
+  </section>
+  <div class="footer">JARVIS AI · Personal prototype · Not an official Android system assistant</div>
+</main>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null, mode = "off", listening = false, armed = false;
+  let speakEnabled = true, awaitingCommand = false, restartTimer = null;
+  let lastSpoken = "";
+  const chatHistory = [];
+
+  function setStatus(text, active=false) {
+    $("status").textContent = text;
+    $("dot").classList.toggle("on", active);
+  }
+  function addMessage(role, text) {
+    const el = document.createElement("div");
+    el.className = "msg " + role;
+    const b = document.createElement("b");
+    b.textContent = role === "user" ? "YOU / आप" : "JARVIS";
+    el.appendChild(b);
+    el.appendChild(document.createTextNode(text));
+    $("conversation").appendChild(el);
+    $("conversation").scrollTop = $("conversation").scrollHeight;
+  }
+  function speak(text, lang) {
+    if (!speakEnabled || !("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang || (/[\u0900-\u097F]/.test(text) ? "hi-IN" : "en-IN");
+    u.rate = 1; u.pitch = 1;
+    speechSynthesis.speak(u);
+  }
+  function reply(text, lang) { addMessage("assistant", text); speak(text, lang); }
+
+  function localAnswer(q) {
+    const s = q.toLowerCase().trim();
+    if (/^(help|commands|मदद|कमांड)/.test(s) || s.includes("what can you do")) {
+      return "I can tell you the time and date, open websites, and answer general questions when an AI key is connected. Say or type: time, date, open YouTube, open Google, or help.";
+    }
+    if (/\b(time|समय|कितने बजे)\b/.test(s)) {
+      return "The time is " + new Intl.DateTimeFormat("en-IN", {hour:"numeric", minute:"2-digit"}).format(new Date()) + ".";
+    }
+    if (/\b(date|today|तारीख|आज कौन सा दिन)\b/.test(s)) {
+      return "Today is " + new Intl.DateTimeFormat("en-IN", {weekday:"long", day:"numeric", month:"long", year:"numeric"}).format(new Date()) + ".";
+    }
+    const sites = [
+      {re:/\b(open|खोलो|खोल)\b.*\b(youtube|यूट्यूब)\b/,url:"https://www.youtube.com",name:"YouTube"},
+      {re:/\b(open|खोलो|खोल)\b.*\b(google|गूगल)\b/,url:"https://www.google.com",name:"Google"},
+      {re:/\b(open|खोलो|खोल)\b.*\b(gmail|जीमेल)\b/,url:"https://mail.google.com",name:"Gmail"},
+      {re:/\b(open|खोलो|खोल)\b.*\b(wikipedia|विकिपीडिया)\b/,url:"https://www.wikipedia.org",name:"Wikipedia"}
+    ];
+    for (const site of sites) if (site.re.test(s)) {
+      window.open(site.url, "_blank", "noopener");
+      return "Opening " + site.name + ".";
+    }
+    return null;
+  }
+
+  async function askGemini(question) {
+    const key = $("apiKey").value.trim();
+    if (!key) return "I can handle basic commands, but my generative AI brain is not connected yet. Open the AI settings and add your Gemini API key, or ask me a time, date or website command.";
+    const model = $("model").value.trim() || "gemini-2.5-flash";
+    const system = "You are JARVIS, a helpful, concise bilingual English and Hindi personal assistant. Reply in the language used by the user. Be honest about uncertainty. Do not claim to control the device unless a tool actually did it.";
+    const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent";
+    try {
+      const contents = [...chatHistory, {role:"user", parts:[{text:question}]}];
+      const res = await fetch(url, {
+        method:"POST",
+        headers:{"Content-Type":"application/json", "x-goog-api-key":key},
+        body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{temperature:0.7,maxOutputTokens:700}})
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error?.message || ("HTTP " + res.status));
+      const answer = data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("").trim();
+      if (!answer) throw new Error("The AI returned an empty response.");
+      chatHistory.push({role:"user",parts:[{text:question}]},{role:"model",parts:[{text:answer}]});
+      if (chatHistory.length > 12) chatHistory.splice(0, chatHistory.length - 12);
+      return answer;
+    } catch (e) {
+      return "I couldn't reach the AI service: " + e.message + ". Check your internet, API key, model name and free-tier limits.";
+    }
+  }
+
+  async function handleQuestion(q) {
+    if (!q.trim()) return;
+    addMessage("user", q);
+    const local = localAnswer(q);
+    if (local) { reply(local); return; }
+    setStatus("Thinking…", true);
+    const answer = await askGemini(q);
+    reply(answer);
+    setStatus(mode === "wake" ? "Wake-word mode enabled" : "Ready", mode === "wake");
+  }
+
+  function makeRecognition() {
+    if (!SpeechRecognition) {
+      setStatus("Speech recognition not supported");
+      addMessage("assistant", "This Chrome/browser does not provide speech recognition. Try updated Chrome, or type messages. Wake-word mode requires browser speech recognition.");
+      return null;
+    }
+    const r = new SpeechRecognition();
+    r.lang = $("speechLang").value;
+    r.continuous = true;
+    r.interimResults = true;
+    r.maxAlternatives = 1;
+    r.onstart = () => { listening = true; setStatus(mode === "wake" ? "Listening for Hey Jarvis…" : "Listening…", true); };
+    r.onerror = e => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        mode = "off"; armed = false; setStatus("Microphone permission denied");
+        addMessage("assistant", "Microphone permission was denied. In Chrome, open Site settings → Microphone → Allow, then reload this page.");
+      } else if (e.error !== "no-speech" && e.error !== "aborted") setStatus("Speech error: " + e.error);
+    };
+    r.onend = () => {
+      listening = false;
+      if (mode !== "off") {
+        clearTimeout(restartTimer);
+        restartTimer = setTimeout(() => { try { r.start(); } catch(e) {} }, 700);
+      } else setStatus("Not listening");
+    };
+    r.onresult = async event => {
+      let finalText = "";
+      for (let i=event.resultIndex; i<event.results.length; i++) {
+        if (event.results[i].isFinal) finalText += event.results[i][0].transcript + " ";
+      }
+      finalText = finalText.trim();
+      if (!finalText) return;
+      const normalized = finalText.toLowerCase();
+      if (mode === "wake" && !awaitingCommand) {
+        if (normalized.includes("hey jarvis") || normalized.includes("hey, jarvis") || normalized.includes("हे जार्विस") || normalized.includes("जार्विस")) {
+          awaitingCommand = true;
+          const after = finalText.replace(/hey\s*,?\s*jarvis|हे\s*जार्विस|जार्विस/ig,"").trim();
+          if (after) { awaitingCommand = false; await handleQuestion(after); }
+          else { reply("Yes? I'm listening. बोलिए।"); setStatus("Wake word detected — ask now", true); }
+        }
+      } else if (mode === "wake" && awaitingCommand) {
+        awaitingCommand = false;
+        await handleQuestion(finalText);
+        setStatus("Listening for Hey Jarvis…", true);
+      } else if (mode === "once") {
+        mode = "off"; stopRecognition();
+        await handleQuestion(finalText);
+      }
+    };
+    return r;
+  }
+  function stopRecognition() {
+    clearTimeout(restartTimer);
+    if (recognition) { try { recognition.stop(); } catch(e) {} }
+    listening = false;
+  }
+  function start(modeName) {
+    if (!SpeechRecognition) { makeRecognition(); return; }
+    stopRecognition();
+    mode = modeName; awaitingCommand = false;
+    recognition = makeRecognition();
+    if (!recognition) return;
+    try { recognition.start(); }
+    catch(e) { setStatus("Tap again to start microphone"); }
+  }
+
+  $("wakeBtn").addEventListener("click", () => {
+    if (mode === "wake") { mode="off"; armed=false; stopRecognition(); setStatus("Wake-word mode off"); $("wakeBtn").textContent="Enable “Hey Jarvis”"; }
+    else {
+      if (!window.isSecureContext) {
+        addMessage("assistant","Microphone access requires a secure page (HTTPS or localhost). Open this app from an HTTPS host, not a plain file if Chrome blocks microphone access.");
+      }
+      $("wakeBtn").textContent="Disable wake-word mode";
+      start("wake");
+    }
+  });
+  $("micBtn").addEventListener("click", () => { $("wakeBtn").textContent="Enable “Hey Jarvis”"; start("once"); });
+  $("stopBtn").addEventListener("click", () => { mode="off"; stopRecognition(); $("wakeBtn").textContent="Enable “Hey Jarvis”"; setStatus("Not listening"); });
+  $("sendBtn").addEventListener("click", () => { const q=$("typed").value.trim(); $("typed").value=""; handleQuestion(q); });
+  $("typed").addEventListener("keydown", e => { if(e.key==="Enter" && !e.shiftKey){e.preventDefault();$("sendBtn").click();} });
+  $("speakToggle").addEventListener("click", () => { speakEnabled=!speakEnabled; $("speakToggle").textContent="🔊 Voice: "+(speakEnabled?"ON":"OFF"); if(!speakEnabled && speechSynthesis) speechSynthesis.cancel(); });
+  $("clearBtn").addEventListener("click", () => { $("conversation").innerHTML=""; chatHistory.length=0; addMessage("assistant","Conversation cleared. How can I help?"); });
+  $("forgetKey").addEventListener("click", () => { $("apiKey").value=""; addMessage("assistant","The API key has been cleared from this page."); });
+  $("speechLang").addEventListener("change", () => {
+    if (mode !== "off") {
+      const currentMode = mode;
+      stopRecognition();
+      start(currentMode);
+    }
+  });
+  if (!SpeechRecognition) setStatus("Voice support unavailable — typing still works");
+})();
+</script>
+</body>
+</html>
